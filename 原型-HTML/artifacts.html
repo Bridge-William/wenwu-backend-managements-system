@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>后台管理系统 - 文物列表</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "Microsoft YaHei", "PingFang SC", sans-serif;
+    background: #f0f2f5;
+    height: 100vh;
+    display: flex;
+    color: #333;
+  }
+
+  /* ===== 侧边栏（与 dashboard 保持一致） ===== */
+  .sidebar {
+    width: 220px;
+    background: #1a365d;
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+  .sidebar-logo {
+    padding: 20px 18px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .sidebar-logo .logo-icon {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, #c5a55a, #d4b96a);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .sidebar-logo span { font-size: 15px; font-weight: 600; letter-spacing: 0.5px; color: #fff; }
+  .sidebar-menu { flex: 1; padding: 12px 0; overflow-y: auto; }
+  .menu-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 11px 20px; cursor: pointer;
+    font-size: 14px; color: rgba(255,255,255,0.65);
+    transition: all 0.2s;
+    border-left: 3px solid transparent;
+    text-decoration: none;
+  }
+  .menu-item:hover { color: #fff; background: rgba(255,255,255,0.06); }
+  .menu-item.active {
+    color: #fff; background: rgba(197,165,90,0.15);
+    border-left-color: #c5a55a; font-weight: 500;
+  }
+  .menu-item .icon { font-size: 16px; width: 22px; text-align: center; }
+  .menu-section {
+    font-size: 11px; color: rgba(255,255,255,0.3);
+    padding: 16px 20px 6px;
+    text-transform: uppercase; letter-spacing: 1px;
+  }
+
+  /* ===== 主区域 ===== */
+  .main-area { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+
+  /* ===== 顶部栏 ===== */
+  .topbar {
+    height: 56px; background: #fff;
+    display: flex; align-items: center;
+    justify-content: space-between;
+    padding: 0 28px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    flex-shrink: 0;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 12px; }
+  .breadcrumb { font-size: 14px; color: #8899aa; }
+  .breadcrumb span { color: #333; font-weight: 500; }
+  .breadcrumb .sep { margin: 0 6px; color: #ccc; }
+  .topbar-right { display: flex; align-items: center; gap: 20px; }
+  .role-badge.super { background: #f0f4f9; padding: 4px 12px; border-radius: 12px; font-size: 12px; color: #1a365d; }
+  .topbar-right .avatar {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: linear-gradient(135deg, #c5a55a, #d4b96a);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; color: #fff; cursor: pointer;
+  }
+
+  /* ===== 内容区 ===== */
+  .content { flex: 1; padding: 24px 28px; overflow-y: auto; }
+
+  /* 页面标题区 */
+  .page-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 20px;
+  }
+  .page-header h2 { font-size: 20px; font-weight: 600; color: #1a365d; }
+  .page-header .actions { display: flex; gap: 10px; }
+  .btn {
+    padding: 8px 18px; border-radius: 6px; font-size: 13px;
+    border: none; cursor: pointer; transition: all 0.2s;
+    display: inline-flex; align-items: center; gap: 4px; font-weight: 500;
+  }
+  .btn-primary { background: #1a365d; color: #fff; }
+  .btn-primary:hover { background: #2a4a7f; box-shadow: 0 2px 8px rgba(26,54,93,0.3); }
+  .btn-success { background: #38a169; color: #fff; }
+  .btn-success:hover { background: #2f855a; }
+  .btn-outline { background: #fff; color: #555; border: 1.5px solid #d0d5dd; }
+  .btn-outline:hover { border-color: #c5a55a; color: #c5a55a; }
+  .btn-sm { padding: 5px 12px; font-size: 12px; }
+  .btn-text { background: none; border: none; color: #c5a55a; cursor: pointer; font-size: 13px; padding: 2px 6px; }
+  .btn-text:hover { color: #b8953a; }
+  .btn-text.danger { color: #e53e3e; }
+  .btn-text.danger:hover { color: #c53030; }
+
+  /* 筛选区 */
+  .filter-bar {
+    background: #fff; border-radius: 10px;
+    padding: 16px 20px; margin-bottom: 18px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end;
+  }
+  .filter-group { display: flex; flex-direction: column; gap: 4px; }
+  .filter-group label { font-size: 12px; color: #8899aa; }
+  .filter-group input, .filter-group select {
+    padding: 7px 12px; border: 1.5px solid #e0e4e8;
+    border-radius: 6px; font-size: 13px; color: #333;
+    outline: none; background: #fff; min-width: 130px;
+  }
+  .filter-group input:focus, .filter-group select:focus {
+    border-color: #c5a55a; box-shadow: 0 0 0 3px rgba(197,165,90,0.1);
+  }
+  .filter-tags {
+    display: flex; gap: 6px; flex-wrap: wrap; width: 100%; margin-top: 6px;
+  }
+  .filter-tag {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: #ebf4ff; color: #2b6cb0;
+    padding: 2px 10px; border-radius: 12px; font-size: 12px;
+  }
+  .filter-tag .close { cursor: pointer; font-weight: bold; }
+  .filter-tag .close:hover { color: #e53e3e; }
+
+  /* 表格 */
+  .table-card {
+    background: #fff; border-radius: 10px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    overflow: hidden;
+  }
+  .table-toolbar {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 14px 20px; border-bottom: 1px solid #f0f2f5;
+  }
+  .table-toolbar .count { font-size: 13px; color: #8899aa; }
+  .table-toolbar .count strong { color: #333; }
+  .table-wrap { overflow-x: auto; }
+  table {
+    width: 100%; border-collapse: collapse;
+    font-size: 13px;
+  }
+  thead { background: #f8f9fb; }
+  th {
+    padding: 12px 14px; text-align: left;
+    color: #667; font-weight: 500;
+    white-space: nowrap; border-bottom: 1px solid #e0e4e8;
+  }
+  td {
+    padding: 10px 14px; color: #444;
+    border-bottom: 1px solid #f0f2f5;
+  }
+  tr:hover td { background: #f8fafd; }
+  tr:last-child td { border-bottom: none; }
+
+  .thumb {
+    width: 44px; height: 44px;
+    background: linear-gradient(135deg, #e8eef5, #d5dde8);
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+  }
+  .status-tag {
+    display: inline-block; padding: 2px 10px; border-radius: 10px;
+    font-size: 12px; font-weight: 500;
+  }
+  .status-tag.published { background: #e6fffa; color: #276749; }
+  .status-tag.pending { background: #fffaf0; color: #9c6c1c; }
+  .status-tag.rejected { background: #fff5f5; color: #c53030; }
+  .status-tag.draft { background: #f0f2f5; color: #667; }
+
+  /* 分页 */
+  .pagination {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 20px; border-top: 1px solid #f0f2f5;
+  }
+  .pagination .info { font-size: 13px; color: #8899aa; }
+  .pagination .pages { display: flex; gap: 4px; }
+  .pagination .page-btn {
+    width: 32px; height: 32px; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; cursor: pointer;
+    border: 1.5px solid #e0e4e8; background: #fff;
+    transition: all 0.15s; color: #444;
+  }
+  .pagination .page-btn:hover { border-color: #c5a55a; color: #c5a55a; }
+  .pagination .page-btn.active { background: #1a365d; color: #fff; border-color: #1a365d; }
+  .pagination .page-btn.disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* 复选框 */
+  .checkbox { width: 16px; height: 16px; cursor: pointer; accent-color: #1a365d; }
+
+  /* 批量操作栏 */
+  .batch-bar {
+    position: fixed; bottom: 0; left: 220px; right: 0;
+    background: #1a365d; color: #fff;
+    padding: 12px 28px; display: none; align-items: center; gap: 16px;
+    font-size: 13px; z-index: 100;
+    box-shadow: 0 -4px 12px rgba(0,0,0,0.15);
+  }
+  .batch-bar.show { display: flex; }
+  .batch-bar .count { font-weight: 600; }
+  .batch-bar .btn-batch { background: rgba(255,255,255,0.15); color: #fff; border: none; padding: 6px 16px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+  .batch-bar .btn-batch:hover { background: rgba(255,255,255,0.25); }
+  .batch-bar .btn-batch.danger { background: #e53e3e; }
+  .batch-bar .btn-batch.danger:hover { background: #c53030; }
+
+  @media (max-width: 1024px) {
+    .filter-group { flex: 1; min-width: 140px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- 侧边栏 -->
+<div class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">🏛️</div>
+    <span>文物资管后台</span>
+  </div>
+  <div class="sidebar-menu">
+    <div class="menu-section">概况</div>
+    <a class="menu-item" href="dashboard.html"><span class="icon">📊</span> 仪表盘</a>
+    <div class="menu-section">数据管理</div>
+    <a class="menu-item active" href="#"><span class="icon">📋</span> 文物列表</a>
+    <a class="menu-item" href="#"><span class="icon">➕</span> 新增文物</a>
+    <a class="menu-item" href="#"><span class="icon">📥</span> 批量导入</a>
+    <div class="menu-section">内容审核</div>
+    <a class="menu-item" href="#"><span class="icon">✅</span> 待审核</a>
+    <div class="menu-section">系统管理</div>
+    <a class="menu-item" href="#"><span class="icon">👥</span> 用户管理</a>
+    <a class="menu-item" href="#"><span class="icon">💾</span> 备份管理</a>
+    <a class="menu-item" href="#"><span class="icon">📋</span> 日志管理</a>
+  </div>
+</div>
+
+<!-- 主区域 -->
+<div class="main-area">
+  <!-- 顶部栏 -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="breadcrumb">数据管理 <span class="sep">/</span> <span>文物列表</span></div>
+    </div>
+    <div class="topbar-right">
+      <span class="role-badge super">👑 超级管理员</span>
+      <span>👋 <strong>admin</strong></span>
+      <div class="avatar" onclick="window.location='login.html'" title="退出登录">张</div>
+    </div>
+  </div>
+
+  <!-- 内容 -->
+  <div class="content">
+
+    <!-- 页面标题 -->
+    <div class="page-header">
+      <h2>📋 文物列表</h2>
+      <div class="actions">
+        <button class="btn btn-outline" onclick="exportData()">📤 导出</button>
+        <button class="btn btn-success" onclick="alert('跳转到批量导入页')">📥 批量导入</button>
+        <button class="btn btn-primary" onclick="alert('跳转到新增文物页')">＋ 新增文物</button>
+      </div>
+    </div>
+
+    <!-- 筛选区 -->
+    <div class="filter-bar">
+      <div class="filter-group">
+        <label>搜索</label>
+        <input type="text" placeholder="文物名称..." style="min-width:180px;" id="searchInput" oninput="filterTable()">
+      </div>
+      <div class="filter-group">
+        <label>类型</label>
+        <select id="typeFilter" onchange="filterTable()">
+          <option value="">全部</option>
+          <option>瓷器</option><option>书画</option><option>玉器</option>
+          <option>青铜</option><option>珐琅</option><option>陶器</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>年代</label>
+        <select id="eraFilter" onchange="filterTable()">
+          <option value="">全部</option>
+          <option>唐代</option><option>宋代</option><option>明代</option>
+          <option>清代</option><option>元代</option><option>汉代</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>博物馆</label>
+        <select id="museumFilter" onchange="filterTable()">
+          <option value="">全部</option>
+          <option>大英博物馆</option><option>中国国家博物馆</option>
+          <option>克利夫兰艺术博物馆</option><option>大都会艺术博物馆</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>状态</label>
+        <select id="statusFilter" onchange="filterTable()">
+          <option value="">全部</option>
+          <option>已发布</option><option>待审核</option><option>已驳回</option><option>草稿</option>
+        </select>
+      </div>
+      <button class="btn btn-outline" style="margin-bottom:1px;" onclick="resetFilters()">🔄 重置</button>
+      <div class="filter-tags" id="filterTags"></div>
+    </div>
+
+    <!-- 表格 -->
+    <div class="table-card">
+      <div class="table-toolbar">
+        <div class="count">共 <strong id="totalCount">12</strong> 条记录</div>
+        <label style="font-size:13px;color:#667;display:flex;align-items:center;gap:4px;">
+          <input type="checkbox" class="checkbox" onchange="toggleAll(this)"> 全选
+        </label>
+      </div>
+      <div class="table-wrap">
+        <table id="artifactTable">
+          <thead>
+            <tr>
+              <th style="width:36px;"></th>
+              <th style="width:60px;">图片</th>
+              <th>文物名称</th>
+              <th>类型</th>
+              <th>年代</th>
+              <th>博物馆</th>
+              <th>材质</th>
+              <th style="width:80px;">状态</th>
+              <th style="width:110px;">操作</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody">
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 分页 -->
+      <div class="pagination">
+        <div class="info">显示第 1-12 条</div>
+        <div class="pages">
+          <div class="page-btn disabled">‹</div>
+          <div class="page-btn active">1</div>
+          <div class="page-btn">2</div>
+          <div class="page-btn">3</div>
+          <div class="page-btn">…</div>
+          <div class="page-btn">8</div>
+          <div class="page-btn">›</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- 批量操作栏 -->
+<div class="batch-bar" id="batchBar">
+  <span>已选择 <span class="count" id="selectedCount">0</span> 项</span>
+  <button class="btn-batch" onclick="alert('批量通过')">✅ 批量通过</button>
+  <button class="btn-batch" onclick="alert('批量导出')">📤 批量导出</button>
+  <button class="btn-batch danger" onclick="batchDelete()">🗑️ 批量删除</button>
+  <span style="margin-left:auto;font-size:12px;opacity:0.6;">Ctrl+A 全选</span>
+</div>
+
+<script>
+  // 模拟数据
+  const mockData = [
+    { id: 1, name: '明嘉靖五彩鱼藻纹盖罐', type: '瓷器', era: '明代', museum: '中国国家博物馆', material: '陶瓷', status: 'published', img: '🏺' },
+    { id: 2, name: '唐三彩骆驼载乐俑', type: '陶器', era: '唐代', museum: '大英博物馆', material: '陶', status: 'pending', img: '🐫' },
+    { id: 3, name: '清乾隆粉彩百花图瓶', type: '瓷器', era: '清代', museum: '大都会艺术博物馆', material: '陶瓷', status: 'published', img: '🏺' },
+    { id: 4, name: '宋代汝窑天青釉碗', type: '瓷器', era: '宋代', museum: '克利夫兰艺术博物馆', material: '瓷', status: 'published', img: '🥣' },
+    { id: 5, name: '明代金镶玉带板', type: '玉器', era: '明代', museum: '中国国家博物馆', material: '玉、金', status: 'draft', img: '💎' },
+    { id: 6, name: '西周青铜凤纹尊', type: '青铜', era: '周代', museum: '大英博物馆', material: '青铜', status: 'published', img: '🏆' },
+    { id: 7, name: '唐代鎏金舞马衔杯银壶', type: '金银器', era: '唐代', museum: '中国国家博物馆', material: '银、金', status: 'pending', img: '🍶' },
+    { id: 8, name: '元代青花萧何月下追韩信图梅瓶', type: '瓷器', era: '元代', museum: '大英博物馆', material: '陶瓷', status: 'published', img: '🏺' },
+    { id: 9, name: '清代和田玉雕山水人物山子', type: '玉器', era: '清代', museum: '克利夫兰艺术博物馆', material: '玉', status: 'rejected', img: '🗻' },
+    { id: 10, name: '明代文徵明《真赏斋图》卷', type: '书画', era: '明代', museum: '大英博物馆', material: '纸本设色', status: 'published', img: '📜' },
+    { id: 11, name: '战国青铜错金银云纹鼎', type: '青铜', era: '战国', museum: '大都会艺术博物馆', material: '青铜', status: 'pending', img: '🏆' },
+    { id: 12, name: '汉代玉雕双龙纹璧', type: '玉器', era: '汉代', museum: '中国国家博物馆', material: '玉', status: 'published', img: '💎' },
+  ];
+
+  const statusMap = {
+    published: { label: '已发布', class: 'published' },
+    pending: { label: '待审核', class: 'pending' },
+    rejected: { label: '已驳回', class: 'rejected' },
+    draft: { label: '草稿', class: 'draft' },
+  };
+
+  function renderTable(data) {
+    const tbody = document.getElementById('tableBody');
+    if (data.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;padding:60px 0;color:#8899aa;">
+        <div style="font-size:40px;margin-bottom:12px;">📭</div>
+        <div>暂未找到匹配的文物数据</div>
+        <div style="font-size:12px;margin-top:4px;">请调整筛选条件或新增文物</div>
+      </td></tr>`;
+      return;
+    }
+    tbody.innerHTML = data.map(item => `
+      <tr>
+        <td><input type="checkbox" class="checkbox row-check" onchange="updateBatchBar()"></td>
+        <td><div class="thumb">${item.img}</div></td>
+        <td><strong>${item.name}</strong><br><span style="font-size:12px;color:#b0b8c4;">ID: ART-${String(item.id).padStart(4,'0')}</span></td>
+        <td>${item.type}</td>
+        <td>${item.era}</td>
+        <td>${item.museum}</td>
+        <td>${item.material}</td>
+        <td><span class="status-tag ${item.status}">${statusMap[item.status].label}</span></td>
+        <td>
+          <button class="btn-text" onclick="alert('查看详情：${item.name}')">👁️</button>
+          <button class="btn-text" onclick="alert('编辑：${item.name}')">✏️</button>
+          <button class="btn-text danger" onclick="confirmDelete('${item.name}')">🗑️</button>
+        </td>
+      </tr>
+    `).join('');
+    document.getElementById('totalCount').textContent = data.length;
+  }
+
+  function filterTable() {
+    const keyword = document.getElementById('searchInput').value.toLowerCase();
+    const type = document.getElementById('typeFilter').value;
+    const era = document.getElementById('eraFilter').value;
+    const museum = document.getElementById('museumFilter').value;
+    const status = document.getElementById('statusFilter').value;
+
+    const filtered = mockData.filter(item => {
+      if (keyword && !item.name.includes(keyword) && !item.material.includes(keyword)) return false;
+      if (type && item.type !== type) return false;
+      if (era && item.era !== era) return false;
+      if (museum && item.museum !== museum) return false;
+      if (status && statusMap[item.status].label !== status) return false;
+      return true;
+    });
+
+    // 更新筛选标签
+    const tags = [];
+    if (keyword) tags.push(`搜索：${keyword}`);
+    if (type) tags.push(`类型：${type}`);
+    if (era) tags.push(`年代：${era}`);
+    if (museum) tags.push(`博物馆：${museum}`);
+    if (status) tags.push(`状态：${status}`);
+    document.getElementById('filterTags').innerHTML = tags.map(t =>
+      `<span class="filter-tag">${t} <span class="close" onclick="resetFilters()">×</span></span>`
+    ).join('');
+
+    renderTable(filtered);
+  }
+
+  function resetFilters() {
+    document.getElementById('searchInput').value = '';
+    document.getElementById('typeFilter').value = '';
+    document.getElementById('eraFilter').value = '';
+    document.getElementById('museumFilter').value = '';
+    document.getElementById('statusFilter').value = '';
+    document.getElementById('filterTags').innerHTML = '';
+    renderTable(mockData);
+  }
+
+  function toggleAll(master) {
+    document.querySelectorAll('.row-check').forEach(cb => cb.checked = master.checked);
+    updateBatchBar();
+  }
+
+  function updateBatchBar() {
+    const checked = document.querySelectorAll('.row-check:checked').length;
+    const bar = document.getElementById('batchBar');
+    document.getElementById('selectedCount').textContent = checked;
+    bar.classList.toggle('show', checked > 0);
+  }
+
+  function confirmDelete(name) {
+    if (confirm(`确认删除「${name}」？此操作不可撤销。`)) {
+      alert('已删除（模拟操作）');
+    }
+  }
+
+  function batchDelete() {
+    const count = document.querySelectorAll('.row-check:checked').length;
+    if (count === 0) return;
+    if (confirm(`确认删除选中的 ${count} 项文物数据？此操作不可撤销。`)) {
+      alert(`已批量删除 ${count} 项（模拟操作）`);
+      document.querySelectorAll('.row-check:checked').forEach(cb => cb.checked = false);
+      updateBatchBar();
+    }
+  }
+
+  function exportData() {
+    alert('导出功能（模拟）：将导出当前筛选结果至 Excel');
+  }
+
+  // 初始渲染
+  renderTable(mockData);
+</script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+# Java
+*.class
+*.jar
+*.war
+target/
+!*.java
+!mvnw
+
+# Maven
+!**/pom.xml
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# Node
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Environment
+.env
+.env.local
+*.log
+
+# Uploads
+uploads/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Project specific
+wenwu-admin-frontend/node_modules/
+wenwu-admin-frontend/dist/
+wenwu-admin/**/target/
