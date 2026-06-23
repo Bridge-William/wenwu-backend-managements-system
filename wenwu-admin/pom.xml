@@ -46,6 +46,11 @@
                 <artifactId>admin-auth</artifactId>
                 <version>${project.version}</version>
             </dependency>
+            <dependency>
+                <groupId>com.wenwu</groupId>
+                <artifactId>admin-module-system</artifactId>
+                <version>${project.version}</version>
+            </dependency>
 
             <!-- JWT -->
             <dependency>
