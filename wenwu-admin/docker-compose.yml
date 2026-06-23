@@ -5,7 +5,7 @@ services:
     image: mysql:8.0
     container_name: wenwu-mysql
     environment:
-      MYSQL_ROOT_PASSWORD: root123
+      MYSQL_ROOT_PASSWORD: MySQL
       MYSQL_DATABASE: wenwu_admin
       TZ: Asia/Shanghai
     ports:
