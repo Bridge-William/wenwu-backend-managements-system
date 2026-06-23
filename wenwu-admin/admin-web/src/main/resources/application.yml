@@ -6,7 +6,7 @@ spring:
     name: wenwu-admin
 
   datasource:
-    url: jdbc:mysql://localhost:3306/wenwu_admin?useUnicode=true&characterEncoding=utf8mb4&serverTimezone=Asia/Shanghai
+    url: jdbc:mysql://localhost:3306/wenwu_admin?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai
     username: root
     password: MySQL
     driver-class-name: com.mysql.cj.jdbc.Driver
